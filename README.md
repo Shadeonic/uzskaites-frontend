@@ -65,6 +65,69 @@ server: {
 - The proxy only works while `npm.cmd run dev` runs.
 - After changing `vite.config.js`, restart `npm.cmd run dev`.
 
+### Reading the proxy config
+
+```js
+proxy: {
+  '/api': 'http://127.0.0.1:8000',
+}
+```
+- `'/api'` = **which requests** are forwarded: every `fetch` whose path **starts with** `/api`. (`/board` without `/api` = a Vue page, not forwarded.)
+- `'http://127.0.0.1:8000'` = the **target**: the backend's address. The path is added to it unchanged:
+  `fetch('/api/board')` → `http://127.0.0.1:8000/api/board`
+
+Long form = exactly the same, with room for options:
+```js
+proxy: {
+  '/api': {
+    target: 'http://127.0.0.1:8000',
+    // options below go here when needed
+  },
+}
+```
+
+| Option | What it does | When needed |
+|---|---|---|
+| `target` | the backend's address (protocol + host + port, **no path**) | always |
+| `rewrite: (path) => path.replace(/^\/api/, '')` | removes `/api` from the start of the path before sending | backend routes **don't** start with `/api` |
+| `changeOrigin: true` | tells the server it was called by its own name, not as `localhost:5173` | target is a real domain name (e.g. `https://xyz.lv`) |
+| `secure: false` | accepts an HTTPS certificate that isn't officially trusted | `https://` target gives certificate errors |
+
+With `rewrite`: `fetch('/api/login')` → `http://server:8000/login`
+
+### Things that may differ at the competition
+
+Before writing Vue code, find **one working URL** (e.g. login) in **Thunder Client**, then split it into **target** + **path**:
+
+| Working URL in Thunder Client | `target` | Proxy config |
+|---|---|---|
+| `http://127.0.0.1:8000/api/login` (this project) | `http://127.0.0.1:8000` | short form, nothing else |
+| `http://127.0.0.1:8080/api/login` (other port) | `http://127.0.0.1:8080` | short form, just change the port |
+| `http://10.0.0.5:8000/login` (no `/api`) | `http://10.0.0.5:8000` | long form + `rewrite` |
+| `https://api.example.lv/api/login` (domain + HTTPS) | `https://api.example.lv` | long form + `changeOrigin: true` (+ `secure: false` on certificate errors) |
+| `https://api.example.lv/login` (domain, no `/api`) | `https://api.example.lv` | long form + `changeOrigin: true` + `rewrite` |
+
+Full example for a remote HTTPS API whose routes have no `/api`:
+```js
+server: {
+  proxy: {
+    '/api': {
+      target: 'https://api.example.lv',
+      changeOrigin: true,
+      secure: false,
+      rewrite: (path) => path.replace(/^\/api/, ''),
+    },
+  },
+},
+```
+
+In Vue code **always** write `fetch('/api/...')`; only `vite.config.js` changes per server.
+
+Also check in Thunder Client:
+- **The login response:** the token field may be named differently (`token`, `access_token`, `data.token`…). Use that name in `localStorage.setItem('token', data.<name>)`.
+- **Field names** for create/edit (e.g. `client_name` vs `client`), status values, error format (`message` / `errors`).
+- If they give an **import file** (Postman / Thunder Client collection, or an OpenAPI/Swagger `.json`/`.yaml`): Thunder Client → **Collections → menu → Import**. It loads every route with its method, URL and example body.
+
 ---
 
 ## CORS: what it is and why the proxy avoids it
