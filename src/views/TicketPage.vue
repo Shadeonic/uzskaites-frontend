@@ -18,6 +18,9 @@
 
   const commentsError = ref('');
   const commentsSuccess = ref('');
+
+  const history = ref([]);
+  const historyError = ref('');
   
   async function loadTicket() {
     formError.value = '';
@@ -94,6 +97,7 @@
       }
 
       formSuccess.value = "Veiksmīgi saglabāts!"
+      loadHistory();
     }catch (e){
       formError.value = 'Serveris neatbild';
     }
@@ -155,8 +159,34 @@
     }
   }
 
+  async function loadHistory() {
+    const token = localStorage.getItem('token');
+    historyError.value = '';
+
+    try{
+      const response = await fetch('/api/board/' + id + '/history', {
+        headers: {
+          Authorization: 'Bearer ' + token,
+          Accept: 'application/json',
+        },
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        historyError.value = data.message;
+        return;
+      }
+
+      history.value = data;
+    } catch (e){
+      historyError.value = 'Serveris neatbild';
+    }
+  }
+
   onMounted(loadTicket);
   onMounted(loadComments);
+  onMounted(loadHistory);
 </script>
 
 <template>
@@ -188,4 +218,10 @@
   </form>
 
   <div v-for="c in comments" :key="c.id">{{ c.text }}</div>
+
+  <h2>Vēsture</h2>
+  <p v-if="historyError">{{ historyError }}</p>
+  <div v-for="h in history" :key="h.id">
+    {{ h.field }}: {{ h.old_value }} -> {{ h.new_value }}
+  </div>
 </template>
