@@ -38,18 +38,19 @@
 </script>
 
 <template>
-    <form @submit.prevent="login"> <!-- izsauc login funkciju -->
-        <h1>Login</h1>
+    <div class="min-h-screen bg-yellow-100 pt-16 px-4">
+        <h1 class="text-3xl font-bold text-center text-orange-500 mb-6">Login</h1>
+        
+        <form @submit.prevent="login" class="w-full max-w-sm mx-auto flex flex-col gap-4 p-6 bg-orange-300 rounded-2xl border-2 border-black"> <!-- izsauc login funkciju -->
+            <p v-if="error" class="border-l-4 border-red-700 pl-2 text-red-700 font-bold">{{ error }}</p>
+            <input placeholder="example@email.com" type="email" v-model="email" class="w-full px-4 py-3 rounded-lg bg-white border-2 border-black focus:outline-none focus:ring-2 focus:ring-red-500">
+            <input placeholder="Password" type="password" v-model="password" class="w-full px-4 py-3 rounded-lg bg-white border-2 border-black focus:outline-none focus:ring-2 focus:ring-red-500">
 
-        <p v-if="error">{{ error }}</p>
-        <input placeholder="example@email.com" type="email" v-model="email">
-        <input placeholder="Password" type="password" v-model="password">
+            <button class="w-full py-3 rounded-lg border-2 border-black bg-green-700 text-amber-50 font-bold hover:bg-green-800">Pieteikties</button>
+        </form>
 
-        <button>Pieteikties</button>
-    </form>
-
-    <div>
-        <p>Email: test@example.com</p>
-        <p>Password: password</p>
+        <div class="max-w-sm mx-auto mt-4 text-sm text-center text-black/60">
+            <p>Email: test@example.com · Password: password</p>
+        </div>
     </div>
 </template>
